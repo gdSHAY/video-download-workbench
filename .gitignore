@@ -1,0 +1,38 @@
+# 本地凭据与个人 Cookie（绝不提交）
+bili_config.json
+douyin_config.json
+tiktok_config.json
+
+# 本机关注列表与视频库/设置数据（含个人记录与本机路径）
+follows.json
+follows.json.tmp
+workbench_videos.json
+workbench_videos.json.tmp
+workbench_settings.json
+workbench_settings.json.tmp
+
+# 下载输出与运行期数据目录
+downloads/
+data/
+
+# Python 缓存与构建产物
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+build/
+dist/
+*.pkg
+*.spec.bak
+
+# 临时日志与调试脚本
+*.log
+*.tmp
+_*.py
+_*.js
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

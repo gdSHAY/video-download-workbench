@@ -1,0 +1,2324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>视频下载工作台 · 作者更新 · 分类筛选 · 批量下载</title>
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --surface:#ffffff;
+    --surface-2:#f8f9fb;
+    --text:#14171f;
+    --text-2:#5b6472;
+    --text-3:#8b93a1;
+    --line:#e5e7eb;
+    --brand:#fe2c55;
+    --brand-hover:#e61f47;
+    --brand-soft:#fff1f4;
+    --todo:#d97706;
+    --todo-bg:#fef3c7;
+    --done:#15803d;
+    --done-bg:#dcfce7;
+    --skip:#475569;
+    --skip-bg:#e2e8f0;
+    --bili:#00a1d6;
+    --danger:#dc2626;
+    --radius:12px;
+    --shadow-sm:0 1px 2px rgba(16,24,40,.05);
+    --shadow-md:0 6px 20px rgba(16,24,40,.08);
+    --shadow-lg:0 18px 42px rgba(16,24,40,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-size:14px;
+    line-height:1.5;
+    overflow:hidden;
+  }
+  button,input,select,textarea{font-family:inherit}
+  button{cursor:pointer;border:none;background:none;padding:0;color:inherit}
+
+  /* ---- 整体两栏工作台骨架 ---- */
+  .app{
+    display:grid;
+    grid-template-columns:268px minmax(0,1fr);
+    height:100vh;
+    width:100vw;
+  }
+
+  /* ---- 左侧导航栏 ---- */
+  .sidebar{
+    background:var(--surface);
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    z-index:20;
+  }
+  .sb-head{
+    padding:16px 16px 12px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-weight:800;
+    font-size:16px;
+    letter-spacing:-.2px;
+  }
+  .brand-mark{
+    width:26px;height:26px;border-radius:8px;
+    background:linear-gradient(135deg,#ff4d6a,#fe2c55);
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:13px;font-weight:900;flex:0 0 auto;
+  }
+  .sync-dot{
+    width:8px;height:8px;border-radius:50%;
+    background:#22c55e;display:inline-block;flex:0 0 auto;
+  }
+  .sync-dot.busy{background:#f59e0b;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.25)}}
+
+  .sb-scroll{
+    flex:1;
+    overflow-y:auto;
+    padding:12px 10px;
+  }
+  .sb-label{
+    font-size:11.5px;
+    font-weight:700;
+    color:var(--text-3);
+    padding:6px 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .nav-list{display:flex;flex-direction:column;gap:3px;margin-bottom:14px}
+  .nav-item{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:8px 10px;
+    border-radius:9px;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--text-2);
+    transition:background .12s,color .12s;
+    text-align:left;
+  }
+  .nav-item:hover{background:var(--surface-2);color:var(--text)}
+  .nav-item.active{background:var(--brand-soft);color:var(--brand)}
+  .nav-item .ico{width:18px;text-align:center;font-size:14px;flex:0 0 auto}
+  .nav-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cnt-pill{
+    font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;
+    background:#eef0f4;color:var(--text-2);font-variant-numeric:tabular-nums;
+  }
+  .nav-item.active .cnt-pill{background:rgba(254,44,85,.14);color:var(--brand)}
+  .cnt-pill.todo{background:var(--todo-bg);color:var(--todo)}
+  .cnt-pill.done{background:var(--done-bg);color:var(--done)}
+  .cnt-pill.skip{background:var(--skip-bg);color:var(--skip)}
+
+  .btn-add-author{
+    font-size:12px;font-weight:700;color:var(--brand);
+    padding:3px 8px;border-radius:6px;background:var(--brand-soft);
+  }
+  .btn-add-author:hover{background:#ffe2e8}
+
+  .author-item{
+    position:relative;
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:7px 9px;
+    border-radius:10px;
+    cursor:pointer;
+    transition:background .12s;
+    border:1px solid transparent;
+  }
+  .author-item:hover{background:var(--surface-2)}
+  .author-item.active{background:var(--brand-soft);border-color:rgba(254,44,85,.2)}
+  .av-wrap{position:relative;width:32px;height:32px;flex:0 0 auto}
+  .av-wrap img{
+    width:32px;height:32px;border-radius:50%;object-fit:cover;
+    background:#e5e7eb;display:block;border:1px solid var(--line);
+  }
+  .plat-mini{
+    position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;
+    font-size:9px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;
+    border:2px solid var(--surface);
+  }
+  .plat-mini.douyin{background:#111}
+  .plat-mini.bilibili{background:var(--bili)}
+  .au-main{flex:1;min-width:0}
+  .au-name{
+    font-size:13px;font-weight:700;color:var(--text);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    display:flex;align-items:center;gap:5px;
+  }
+  .author-item.active .au-name{color:var(--brand)}
+  .au-sub{
+    font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:6px;
+    font-variant-numeric:tabular-nums;
+  }
+  .new-tag{
+    background:#dcfce7;color:#15803d;font-size:10.5px;font-weight:700;
+    padding:0 5px;border-radius:4px;
+  }
+  .err-tag{
+    background:#fee2e2;color:#b91c1c;font-size:10.5px;font-weight:700;
+    padding:0 5px;border-radius:4px;
+  }
+  .au-del{
+    opacity:0;font-size:15px;color:var(--text-3);padding:2px 5px;border-radius:5px;
+    transition:opacity .12s,background .12s;
+  }
+  .author-item:hover .au-del{opacity:1}
+  .au-del:hover{background:#fee2e2;color:var(--danger)}
+
+  .sb-foot{
+    border-top:1px solid var(--line);
+    padding:10px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+  }
+  .foot-btn{
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    padding:8px 8px;border-radius:8px;font-size:12.5px;font-weight:600;
+    background:var(--surface-2);color:var(--text-2);border:1px solid var(--line);
+    transition:background .12s;
+  }
+  .foot-btn:hover{background:#eceff3;color:var(--text)}
+  .foot-btn.wide{grid-column:1 / -1}
+  .q-badge{
+    background:var(--brand);color:#fff;font-size:10.5px;font-weight:700;
+    padding:0 6px;border-radius:999px;display:none;
+  }
+  .q-badge.show{display:inline-block}
+
+  /* ---- 右侧主工作区 ---- */
+  .main{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    min-height:0;
+    height:100vh;
+  }
+  .topbar{
+    background:var(--surface);
+    border-bottom:1px solid var(--line);
+    padding:13px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .tb-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+  .mobile-menu-btn{
+    display:none;padding:6px 10px;border-radius:8px;
+    background:var(--surface-2);border:1px solid var(--line);font-weight:700;
+  }
+  .view-title-wrap{min-width:0}
+  .view-title{
+    font-size:17px;font-weight:800;margin:0;
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .view-sub{font-size:12px;color:var(--text-2);margin-top:2px;font-variant-numeric:tabular-nums}
+
+  .tb-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .path-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--surface-2);border:1px solid var(--line);
+    border-radius:9px;padding:5px 10px;font-size:12px;color:var(--text-2);
+    max-width:300px;
+  }
+  .path-pill .path-text{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;
+  }
+  .path-pill .path-text:hover{color:var(--text);text-decoration:underline}
+  .path-open{
+    font-size:11.5px;font-weight:700;color:var(--brand);padding:2px 6px;border-radius:5px;
+    background:var(--brand-soft);flex:0 0 auto;
+  }
+  .path-open:hover{background:#ffe2e8}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:8px 14px;border-radius:9px;font-size:13px;font-weight:700;
+    transition:opacity .12s,background .12s,transform .08s;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover:not(:disabled){background:var(--brand-hover)}
+  .btn-sec{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  .btn-sec:hover:not(:disabled){background:#eceff3}
+  .btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+
+  /* ---- 同步状态条 ---- */
+  .sync-bar{
+    display:none;
+    background:#fffbeb;
+    border-bottom:1px solid #fde68a;
+    padding:8px 20px;
+    font-size:12.5px;
+    color:#92400e;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .sync-bar.show{display:flex}
+  .sync-bar.err{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .sync-progress{
+    width:180px;height:6px;background:rgba(0,0,0,.08);border-radius:3px;overflow:hidden;flex:0 0 auto;
+  }
+  .sync-progress > i{display:block;height:100%;background:var(--todo);width:0;transition:width .25s}
+
+  /* ---- 工具栏：排序、子筛选、搜索、批量 ---- */
+  .toolbar{
+    background:var(--surface);
+    border-bottom:1px solid var(--line);
+    padding:10px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .tb-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .seg-btn{
+    padding:6px 11px;border-radius:8px;font-size:12.5px;font-weight:600;
+    color:var(--text-2);background:var(--surface-2);border:1px solid transparent;
+    transition:all .12s;
+  }
+  .seg-btn:hover{background:#eceff3;color:var(--text)}
+  .seg-btn.active{background:#14171f;color:#fff}
+  .divider-v{width:1px;height:18px;background:var(--line);margin:0 4px}
+  .search-input{
+    height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line);
+    background:var(--surface-2);font-size:12.5px;color:var(--text);width:200px;outline:none;
+  }
+  .search-input:focus{border-color:var(--brand);background:#fff}
+
+  /* ---- 滚动内容与视频卡片网格 ---- */
+  .content-scroll{
+    flex:1;
+    overflow-y:auto;
+    padding:18px 20px 80px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+    gap:14px;
+  }
+  .vcard{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    box-shadow:var(--shadow-sm);
+    display:flex;
+    flex-direction:column;
+    transition:transform .12s,box-shadow .12s,border-color .12s;
+    min-width:0;
+  }
+  .vcard:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:#d1d5db}
+  .vcard.selected{border-color:var(--brand);box-shadow:0 0 0 2px rgba(254,44,85,.18)}
+
+  .cover-box{
+    position:relative;
+    aspect-ratio:4/5;
+    background:#111318;
+    overflow:hidden;
+    cursor:pointer;
+  }
+  .cover-box img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+  .vcard:hover .cover-box img{transform:scale(1.03)}
+  .cover-fallback{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:#6b7280;font-size:12px;padding:12px;text-align:center;
+  }
+  .cov-top-l{
+    position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:5px;z-index:2;
+  }
+  .cov-top-r{
+    position:absolute;right:8px;top:8px;display:flex;align-items:center;gap:5px;z-index:2;
+  }
+  .tag{
+    font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;
+    background:rgba(15,17,22,.72);color:#fff;backdrop-filter:blur(4px);
+  }
+  .tag.dy{background:rgba(17,17,17,.82)}
+  .tag.bili{background:rgba(0,161,214,.9)}
+  .tag.img{background:rgba(254,44,85,.9)}
+  .tag.dl-ok{background:rgba(21,128,61,.92)}
+  .tag.top{background:rgba(217,119,6,.9)}
+  .pick-ck{
+    width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.92);
+    border:1.5px solid rgba(0,0,0,.22);display:none;align-items:center;justify-content:center;
+    font-size:13px;font-weight:900;color:#fff;
+  }
+  .batch-mode .pick-ck{display:flex}
+  .vcard.selected .pick-ck{background:var(--brand);border-color:var(--brand)}
+  .vcard.selected .pick-ck::after{content:"✓"}
+
+  .cov-bot{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:22px 10px 8px;
+    background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,0));
+    color:#fff;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;
+  }
+  .cov-stats{display:flex;align-items:center;gap:8px}
+
+  .card-body{padding:10px 11px 11px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .card-title{
+    font-size:13px;font-weight:600;line-height:1.45;height:38px;
+    overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    word-break:break-word;cursor:pointer;
+  }
+  .card-title:hover{color:var(--brand)}
+  .card-author{
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    font-size:11.5px;color:var(--text-2);
+  }
+  .card-author-btn{
+    display:inline-flex;align-items:center;gap:5px;min-width:0;
+    color:var(--text-2);font-weight:600;
+  }
+  .card-author-btn:hover{color:var(--brand)}
+  .card-author-btn img{width:18px;height:18px;border-radius:50%;object-fit:cover;background:#eee;flex:0 0 auto}
+  .card-author-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* 分类按钮组：待做 / 不做 / 已做 */
+  .cls-row{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:5px;
+  }
+  .cls-btn{
+    padding:5px 4px;border-radius:7px;font-size:11.5px;font-weight:700;
+    background:var(--surface-2);color:var(--text-2);border:1px solid var(--line);
+    transition:all .12s;text-align:center;
+  }
+  .cls-btn:hover{background:#eceff3;color:var(--text)}
+  .cls-btn.todo.on{background:var(--todo-bg);color:var(--todo);border-color:#fcd34d}
+  .cls-btn.skip.on{background:var(--skip-bg);color:var(--skip);border-color:#cbd5e1}
+  .cls-btn.done.on{background:var(--done-bg);color:var(--done);border-color:#86efac}
+
+  .act-row{
+    display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:2px;
+  }
+  .dl-btn{
+    flex:1;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:700;
+    background:#14171f;color:#fff;text-align:center;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .dl-btn:hover:not(:disabled){background:#272c38}
+  .dl-btn.done{background:var(--done-bg);color:var(--done);border:1px solid #86efac}
+  .dl-btn.busy{background:var(--brand-soft);color:var(--brand);border:1px solid rgba(254,44,85,.25)}
+  .dl-btn.err{background:#fee2e2;color:var(--danger)}
+  .ico-btn{
+    padding:7px 9px;border-radius:8px;font-size:12px;font-weight:600;
+    background:var(--surface-2);color:var(--text-2);border:1px solid var(--line);
+    text-decoration:none;white-space:nowrap;
+  }
+  .ico-btn:hover{background:#eceff3;color:var(--text)}
+
+  .empty-state{
+    background:var(--surface);border:1px dashed var(--line);border-radius:14px;
+    padding:48px 20px;text-align:center;color:var(--text-2);margin-top:10px;
+  }
+  .empty-state h3{margin:0 0 6px;font-size:16px;color:var(--text)}
+  .empty-state p{margin:0 0 16px;font-size:13px;color:var(--text-3)}
+
+  .load-more-wrap{text-align:center;margin-top:20px}
+
+  /* ---- 底部批量悬浮条 ---- */
+  .batch-bar{
+    display:none;
+    position:fixed;
+    left:50%;bottom:18px;transform:translateX(-50%);
+    background:#14171f;color:#fff;
+    padding:10px 14px;border-radius:14px;box-shadow:var(--shadow-lg);
+    align-items:center;gap:8px;z-index:40;flex-wrap:wrap;max-width:94vw;
+  }
+  .batch-bar.show{display:flex}
+  .batch-bar .b-cnt{font-size:13px;font-weight:700;padding:0 6px}
+  .b-btn{
+    padding:6px 11px;border-radius:8px;font-size:12px;font-weight:700;
+    background:rgba(255,255,255,.12);color:#fff;
+  }
+  .b-btn:hover{background:rgba(255,255,255,.22)}
+  .b-btn.primary{background:var(--brand)}
+  .b-btn.todo{background:#d97706}
+  .b-btn.done{background:#16a34a}
+  .b-btn.skip{background:#475569}
+
+  /* ---- Toast 提示（支持撤销） ---- */
+  .toast{
+    position:fixed;right:20px;bottom:20px;z-index:80;
+    background:#14171f;color:#fff;padding:11px 14px;border-radius:11px;
+    box-shadow:var(--shadow-lg);font-size:13px;display:none;align-items:center;gap:12px;
+    max-width:420px;
+  }
+  .toast.show{display:flex}
+  .toast-undo{
+    background:rgba(255,255,255,.16);color:#fff;padding:4px 10px;border-radius:6px;
+    font-size:12px;font-weight:700;flex:0 0 auto;
+  }
+  .toast-undo:hover{background:rgba(255,255,255,.28)}
+
+  /* ---- 弹窗 ---- */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(15,17,22,.5);backdrop-filter:blur(2px);
+    display:none;align-items:center;justify-content:center;padding:16px;z-index:60;
+  }
+  .modal-bg.open{display:flex}
+  .modal{
+    background:var(--surface);border-radius:16px;box-shadow:var(--shadow-lg);
+    width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+  }
+  .modal.wide{max-width:820px}
+  .m-head{
+    padding:15px 18px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .m-head h3{margin:0;font-size:16px;font-weight:800}
+  .m-close{
+    width:30px;height:30px;border-radius:8px;font-size:18px;color:var(--text-2);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .m-close:hover{background:var(--surface-2);color:var(--text)}
+  .m-body{padding:18px;overflow-y:auto;flex:1}
+  .m-foot{
+    padding:12px 18px;border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  }
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--text)}
+  .field .hint{font-size:12px;color:var(--text-3);margin-top:5px}
+  .input-row{display:flex;gap:8px;align-items:center}
+  .input{
+    width:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--line);
+    background:var(--surface-2);font-size:13.5px;color:var(--text);outline:none;
+  }
+  .input:focus{border-color:var(--brand);background:#fff}
+  textarea.input{min-height:86px;resize:vertical}
+  .check-row{
+    display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600;
+    padding:6px 0;cursor:pointer;
+  }
+  .check-row input{width:16px;height:16px;accent-color:var(--brand)}
+
+  /* 预览弹窗 */
+  .pv-grid{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:18px}
+  .pv-media{background:#0f1116;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;max-height:520px}
+  .pv-media video,.pv-media img{width:100%;max-height:520px;object-fit:contain;display:block}
+  .pv-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-height:460px;overflow-y:auto;padding:6px}
+  .pv-imgs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:7px}
+  .pv-info h4{margin:0 0 10px;font-size:15.5px;line-height:1.5;word-break:break-word}
+  .pv-meta{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--text-2);margin-bottom:14px}
+  .pv-meta b{color:var(--text)}
+  .pv-desc{
+    font-size:12.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);
+    border-radius:9px;padding:10px;max-height:160px;overflow-y:auto;white-space:pre-wrap;margin-bottom:14px;
+  }
+
+  /* 下载队列 */
+  .q-item{
+    border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:9px;
+    background:var(--surface-2);
+  }
+  .q-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700}
+  .q-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .q-bar{height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden;margin:7px 0}
+  .q-bar > i{display:block;height:100%;background:var(--brand);transition:width .25s}
+  .q-bar > i.done{background:var(--done)}
+  .q-bar > i.err{background:var(--danger)}
+  .q-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--text-2)}
+
+  /* 单链解析结果卡片 */
+  .sp-card{
+    display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;
+    border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface-2);
+  }
+  .sp-cover{
+    position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#111318;
+  }
+  .sp-cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .sp-info{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .sp-title{font-size:15px;font-weight:800;line-height:1.45;word-break:break-word}
+  .sp-author-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);
+    flex-wrap:wrap;
+  }
+  .sp-author-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+  .sp-author-left img{width:32px;height:32px;border-radius:50%;object-fit:cover;background:#e5e7eb;flex:0 0 auto;border:1px solid var(--line)}
+  .sp-author-meta{min-width:0}
+  .sp-author-name{font-size:13.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-author-sub{font-size:11.5px;color:var(--text-3)}
+  .btn-follow-mini{
+    padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;flex:0 0 auto;
+    background:var(--brand);color:#fff;transition:all .12s;
+  }
+  .btn-follow-mini:hover:not(:disabled){background:var(--brand-hover)}
+  .btn-follow-mini.followed{background:var(--done-bg);color:var(--done);border:1px solid #86efac}
+  .btn-follow-mini:disabled{opacity:.65;cursor:not-allowed}
+  .sp-stats{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .sp-stats b{color:var(--text)}
+  .sp-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto}
+
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr}
+    .sidebar{position:fixed;left:-280px;top:0;bottom:0;width:268px;transition:left .2s;box-shadow:var(--shadow-lg)}
+    .sidebar.open{left:0}
+    .mobile-menu-btn{display:inline-flex}
+    .pv-grid,.sp-card{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 左侧栏 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="brand">
+        <span class="brand-mark">▶</span>
+        <span>视频下载工作台</span>
+      </div>
+      <span class="sync-dot" id="syncDot" title="同步状态"></span>
+    </div>
+
+    <div class="sb-scroll">
+      <div class="sb-label"><span>工作视图</span></div>
+      <div class="nav-list">
+        <button class="nav-item active" data-view="all" onclick="switchView('all','')">
+          <span class="ico">▤</span>
+          <span class="nm">全部作者</span>
+          <span class="cnt-pill" id="cntAll">0</span>
+        </button>
+        <button class="nav-item" data-view="todo" onclick="switchView('todo','')">
+          <span class="ico">★</span>
+          <span class="nm">待做</span>
+          <span class="cnt-pill todo" id="cntTodo">0</span>
+        </button>
+        <button class="nav-item" data-view="done" onclick="switchView('done','')">
+          <span class="ico">✓</span>
+          <span class="nm">已做（不显示在作者页）</span>
+          <span class="cnt-pill done" id="cntDone">0</span>
+        </button>
+        <button class="nav-item" data-view="skip" onclick="switchView('skip','')">
+          <span class="ico">✕</span>
+          <span class="nm">不做（不显示在作者页）</span>
+          <span class="cnt-pill skip" id="cntSkip">0</span>
+        </button>
+      </div>
+
+      <div class="sb-label">
+        <span>关注的作者</span>
+        <button class="btn-add-author" onclick="openAddAuthorModal()">+ 添加作者</button>
+      </div>
+      <div id="authorList"></div>
+    </div>
+
+    <div class="sb-foot">
+      <button class="foot-btn" onclick="openQueueModal()">
+        <span>下载队列</span>
+        <span class="q-badge" id="qBadge">0</span>
+      </button>
+      <button class="foot-btn" onclick="openSingleParseModal()">单链解析</button>
+      <button class="foot-btn wide" onclick="openSettingsModal()">⚙ 下载路径与工作台设置</button>
+    </div>
+  </aside>
+
+  <!-- 右侧主工作区 -->
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="view-title-wrap">
+          <h1 class="view-title" id="viewTitle">全部作者</h1>
+          <div class="view-sub" id="viewSub">加载中…</div>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <div class="path-pill" title="点击修改下载保存路径">
+          <span>📁</span>
+          <span class="path-text" id="topDownloadPath" onclick="openSettingsModal()">读取中…</span>
+          <button class="path-open" onclick="openFolder()">打开</button>
+        </div>
+        <a class="btn btn-sec btn-sm" id="btnAuthorOriginTop" style="display:none;text-decoration:none" target="_blank" rel="noopener">打开原主页 ↗</a>
+        <button class="btn btn-sec btn-sm" id="btnAuthorMoreTop" style="display:none" onclick="loadMoreCurrentAuthor()">加载更多</button>
+        <button class="btn btn-sec btn-sm" onclick="openSingleParseModal()">单链解析</button>
+        <button class="btn btn-sec btn-sm" onclick="openAddAuthorModal()" style="color:var(--brand);border-color:rgba(254,44,85,.35);background:var(--brand-soft)">+ 添加作者</button>
+        <button class="btn btn-primary" id="btnSyncAll" onclick="triggerSync(false)">↻ 同步全部</button>
+      </div>
+    </header>
+
+    <div class="sync-bar" id="syncBar">
+      <span id="syncBarText">正在更新作者视频…</span>
+      <div class="sync-progress"><i id="syncBarFill"></i></div>
+    </div>
+
+    <div class="sync-bar" id="douyinLimitBar" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af">
+      <span>提示：当前抖音处于未登录（游客）模式，抖音会隐藏该作者最新发布的几条作品并限制翻页。</span>
+      <button class="btn btn-primary btn-sm" style="flex:0 0 auto" onclick="openSettingsModal(true)">填入抖音 Cookie 解锁全部</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="tb-group">
+        <span style="font-size:12px;color:var(--text-3);font-weight:700">排序：</span>
+        <button class="seg-btn active" id="sortTimeBtn" onclick="setSort('create_time')">发布时间 ↓</button>
+        <button class="seg-btn" id="sortDiggBtn" onclick="setSort('digg')">点赞量</button>
+        <button class="seg-btn" id="sortPlayBtn" onclick="setSort('play')">播放量</button>
+        <button class="seg-btn" id="pinTopBtn" style="display:none" onclick="togglePinTop()">置顶优先</button>
+
+        <span class="divider-v" id="subFilterDivider"></span>
+        <div class="tb-group" id="subFilterGroup">
+          <button class="seg-btn active" data-sub="all" onclick="setSubFilter('all')">全部可见</button>
+          <button class="seg-btn" data-sub="unclassified" onclick="setSubFilter('unclassified')">仅未分类</button>
+          <button class="seg-btn" data-sub="todo" onclick="setSubFilter('todo')">仅待做</button>
+        </div>
+      </div>
+
+      <div class="tb-group">
+        <input class="search-input" id="searchInput" type="search" placeholder="搜索标题 / 作者…" oninput="onSearchInput()">
+        <button class="btn btn-sec btn-sm" id="btnBatchMode" onclick="toggleBatchMode()">批量选择</button>
+      </div>
+    </div>
+
+    <div class="content-scroll" id="contentScroll">
+      <div class="grid" id="videoGrid"></div>
+      <div class="load-more-wrap" id="loadMoreWrap" style="display:none">
+        <button class="btn btn-sec" id="btnLoadMore" onclick="loadMoreCurrentAuthor()">拉取该作者更早的作品</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 底部批量操作条 -->
+<div class="batch-bar" id="batchBar">
+  <span class="b-cnt" id="batchCount">已选 0 条</span>
+  <button class="b-btn" onclick="selectAllVisible()">全选</button>
+  <button class="b-btn" onclick="clearSelection()">清空</button>
+  <button class="b-btn primary" onclick="batchDownload()">下载选中</button>
+  <button class="b-btn todo" onclick="batchStatus('todo')">标为待做</button>
+  <button class="b-btn done" onclick="batchStatus('done')">标为已做</button>
+  <button class="b-btn skip" onclick="batchStatus('skip')">标为不做</button>
+</div>
+
+<!-- Toast + 撤销 -->
+<div class="toast" id="toast">
+  <span id="toastText"></span>
+  <button class="toast-undo" id="toastUndo" style="display:none" onclick="undoLastStatus()">撤销</button>
+</div>
+
+<!-- 添加作者弹窗 -->
+<div class="modal-bg" id="addAuthorModal">
+  <div class="modal">
+    <div class="m-head">
+      <h3>添加关注作者</h3>
+      <button class="m-close" onclick="closeModal('addAuthorModal')">×</button>
+    </div>
+    <div class="m-body">
+      <div class="field">
+        <label>直接粘贴「作者主页链接」或「该作者的任意一条视频/分享文案」</label>
+        <textarea class="input" id="addAuthorInput" placeholder="支持以下任意形式（抖音 / B站 长短链均可）：&#10;1. 抖音作者主页：https://www.douyin.com/user/MS4wLjABAAAA... 或 v.douyin.com 主页短链&#10;2. 抖音任意视频/图集链接或分享文案（自动提取作者并关注）&#10;3. B站 UP主空间：https://space.bilibili.com/546195 或任意 B站 视频/b23.tv 链接"></textarea>
+        <div class="hint">添加后会自动关注该作者并立即同步他的作品到工作台（Ctrl + Enter 快捷提交）。</div>
+      </div>
+      <div id="addAuthorErr" style="color:var(--danger);font-size:12.5px;display:none"></div>
+    </div>
+    <div class="m-foot">
+      <button class="btn btn-sec" onclick="closeModal('addAuthorModal')">取消</button>
+      <button class="btn btn-primary" id="btnSubmitAuthor" onclick="submitAddAuthor()">添加并同步</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="m-head">
+      <h3>工作台与下载路径设置</h3>
+      <button class="m-close" onclick="closeModal('settingsModal')">×</button>
+    </div>
+    <div class="m-body">
+      <div class="field">
+        <label>视频保存路径（下载路径）</label>
+        <div class="input-row">
+          <input class="input" id="cfgDownloadDir" type="text" placeholder="例如 D:\Videos\Douyin">
+          <button class="btn btn-sec" id="btnPickFolder" onclick="pickDownloadFolder()">浏览…</button>
+          <button class="btn btn-sec" onclick="openFolder(document.getElementById('cfgDownloadDir').value)">打开</button>
+        </div>
+        <div class="hint">下载的视频与图集 ZIP 会直接保存到此目录，不会弹窗打断。</div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="cfgOrganizeByAuthor">
+        <span>按作者昵称自动建立子文件夹（如：下载目录\黑洞。\视频.mp4）</span>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="cfgAutoSync">
+        <span>每次打开工作台时自动更新同步所有作者的视频</span>
+      </label>
+
+      <div class="field" style="margin-top:10px">
+        <label>每次同步每位作者拉取页数</label>
+        <select class="input" id="cfgSyncPages" style="width:200px">
+          <option value="1">1 页（约 18~30 条，最快）</option>
+          <option value="2">2 页（约 36~60 条，推荐）</option>
+          <option value="3">3 页（约 54~90 条）</option>
+          <option value="5">5 页（约 90~150 条）</option>
+        </select>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+
+      <div class="field" id="douyinCookieField">
+        <label>抖音 登录 Cookie（可选 · 解锁作者最新作品与完整翻页）</label>
+        <div id="douyinStatusText" style="font-size:12.5px;color:var(--text-2);margin-bottom:6px">检测中…</div>
+        <div class="hint" style="margin:0 0 8px">获取方法：浏览器打开 douyin.com 登录 → F12 → Network 刷新 → 任选请求复制 Request Headers 里的 <code>Cookie</code> 值（或用插件导出 cookies.txt / JSON）整段粘进来即可。</div>
+        <textarea class="input" id="douyinCookieInput" style="min-height:68px" placeholder="粘贴抖音 Cookie（如 ttwid=...; sessionid=...; 或 cookies.txt / JSON）"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-sec btn-sm" onclick="saveDouyinCookie()">保存抖音 Cookie 并同步</button>
+          <button class="btn btn-sec btn-sm" onclick="clearDouyinCookie()">清除</button>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+
+      <div class="field">
+        <label>B站 账号 Cookie（可选 · 解锁 1080P / 4K 合流下载）</label>
+        <div id="biliStatusText" style="font-size:12.5px;color:var(--text-2);margin-bottom:8px">检测中…</div>
+        <textarea class="input" id="biliCookieInput" style="min-height:68px" placeholder="粘贴 B站 cookies.txt 或 SESSDATA=xxx（不修改可留空）"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-sec btn-sm" onclick="saveBiliCookie()">保存 B站 Cookie</button>
+          <button class="btn btn-sec btn-sm" onclick="clearBiliCookie()">清除</button>
+        </div>
+      </div>
+
+      <div id="cfgMsg" style="font-size:12.5px;margin-top:8px"></div>
+    </div>
+    <div class="m-foot">
+      <button class="btn btn-sec" onclick="closeModal('settingsModal')">关闭</button>
+      <button class="btn btn-primary" id="btnSaveSettings" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 预览弹窗 -->
+<div class="modal-bg" id="previewModal">
+  <div class="modal wide">
+    <div class="m-head">
+      <h3 id="pvHeadTitle">作品预览</h3>
+      <button class="m-close" onclick="closePreviewModal()">×</button>
+    </div>
+    <div class="m-body">
+      <div class="pv-grid">
+        <div class="pv-media" id="pvMediaBox"></div>
+        <div class="pv-info">
+          <h4 id="pvTitle"></h4>
+          <div class="pv-meta" id="pvMeta"></div>
+          <div class="pv-desc" id="pvDesc"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">收藏分类（点选后即时生效）：</div>
+          <div class="cls-row" id="pvClsRow" style="margin-bottom:14px"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" id="pvDlBtn">下载到本地目录</button>
+            <a class="btn btn-sec" id="pvOriginLink" target="_blank" rel="noopener">打开原页面 ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 下载队列弹窗 -->
+<div class="modal-bg" id="queueModal">
+  <div class="modal">
+    <div class="m-head">
+      <h3>下载队列</h3>
+      <button class="m-close" onclick="closeModal('queueModal')">×</button>
+    </div>
+    <div class="m-body" id="queueBody"></div>
+    <div class="m-foot">
+      <button class="btn btn-sec" onclick="openFolder()">打开下载文件夹</button>
+      <button class="btn btn-primary" onclick="closeModal('queueModal')">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 单链无水印解析弹窗 -->
+<div class="modal-bg" id="singleParseModal">
+  <div class="modal wide">
+    <div class="m-head">
+      <h3>单链无水印解析（抖音 / B站 / TikTok / 小红书）</h3>
+      <button class="m-close" onclick="closeModal('singleParseModal')">×</button>
+    </div>
+    <div class="m-body">
+      <div class="field">
+        <label>粘贴单条作品分享文案或链接</label>
+        <textarea class="input" id="spInput" style="min-height:74px" placeholder="支持抖音 / B站 / TikTok / 小红书 单条视频或图文链接…（Ctrl + Enter 快捷解析）"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn btn-primary" id="spBtn" onclick="runSingleParse()">解析作品</button>
+      </div>
+      <div id="spResult"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const INJECTED_PORT = "__SERVICE_PORT__";
+const API_BASE = (/^\d+$/.test(INJECTED_PORT) && location.port !== INJECTED_PORT)
+  ? ("http://127.0.0.1:" + INJECTED_PORT)
+  : "";
+
+const state = {
+  view: "all",          // all | author | todo | done | skip
+  sec_uid: "",
+  sub_filter: "all",    // all | unclassified | todo
+  sort_by: "create_time", // create_time | digg | play
+  order: "desc",
+  pin_top: false,
+  keyword: "",
+  batchMode: false,
+  selected: new Set(),
+  settings: null,
+  douyinCookie: {},
+  authors: [],
+  counts: { all_visible: 0, todo: 0, done: 0, skip: 0, by_author: {} },
+  sync: { running: false },
+  videos: [],
+  tasksByKey: {},
+  allTasks: [],
+  previewKey: "",
+  lastUndo: null,
+};
+
+let syncPollTimer = null;
+let taskPollTimer = null;
+let toastTimer = null;
+let searchDebounce = null;
+
+function apiUrl(path) {
+  return API_BASE + path;
+}
+
+async function apiGet(path) {
+  const res = await fetch(apiUrl(path), { cache: "no-store" });
+  return await res.json();
+}
+
+async function apiPost(path, body) {
+  const res = await fetch(apiUrl(path), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  return await res.json();
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function fmtNum(n) {
+  const v = Number(n || 0);
+  if (v >= 100000000) return (v / 100000000).toFixed(1) + "亿";
+  if (v >= 10000) return (v / 10000).toFixed(1) + "万";
+  return String(v);
+}
+
+function fmtDate(ts) {
+  const t = Number(ts || 0);
+  if (!t) return "未知时间";
+  const d = new Date(t * 1000);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function fmtDateTime(ts) {
+  const t = Number(ts || 0);
+  if (!t) return "未知";
+  const d = new Date(t * 1000);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${fmtDate(t)} ${hh}:${mm}`;
+}
+
+function fmtDur(sec) {
+  const s = Math.round(Number(sec || 0));
+  if (!s) return "";
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function proxyImg(url, platform) {
+  if (!url) return "";
+  return apiUrl("/api/proxy?url=" + encodeURIComponent(url) + "&platform=" + encodeURIComponent(platform || ""));
+}
+
+function showToast(msg, undoPayload) {
+  const el = document.getElementById("toast");
+  const txt = document.getElementById("toastText");
+  const undoBtn = document.getElementById("toastUndo");
+  txt.textContent = msg;
+  state.lastUndo = undoPayload || null;
+  undoBtn.style.display = undoPayload ? "inline-block" : "none";
+  el.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove("show");
+  }, undoPayload ? 5200 : 3200);
+}
+
+// ---------------- 初始化与加载 ----------------
+
+async function bootstrap() {
+  try {
+    const qs = buildVideoQuery();
+    const data = await apiGet("/api/workbench/bootstrap?" + qs);
+    if (!data.success) {
+      showToast(data.error || "初始化失败");
+      return;
+    }
+    state.settings = data.settings || {};
+    state.douyinCookie = data.douyin_cookie || {};
+    state.authors = data.authors || [];
+    state.counts = data.counts || state.counts;
+    state.sync = data.sync || { running: false };
+    state.videos = data.videos || [];
+    ingestTasks(data.tasks || []);
+
+    renderAll();
+
+    if (state.sync.running) {
+      startSyncPolling();
+    } else if (state.settings.auto_sync_on_open && state.authors.length > 0) {
+      triggerSync(false, "auto");
+    }
+  } catch (err) {
+    showToast("连接工作台后端失败：" + err.message);
+  }
+}
+
+function buildVideoQuery() {
+  const params = new URLSearchParams();
+  params.set("view", state.view);
+  if (state.sec_uid) params.set("sec_uid", state.sec_uid);
+  params.set("sub_filter", state.sub_filter);
+  params.set("sort_by", state.sort_by);
+  params.set("order", state.order);
+  if (state.pin_top && state.view === "author") params.set("pin_top", "true");
+  if (state.keyword.trim()) params.set("keyword", state.keyword.trim());
+  return params.toString();
+}
+
+async function refreshVideos() {
+  const data = await apiGet("/api/workbench/videos?" + buildVideoQuery());
+  if (data.success) {
+    state.videos = data.videos || [];
+    state.counts = data.counts || state.counts;
+    state.authors = data.authors || state.authors;
+    renderSidebarCounts();
+    renderAuthorList();
+    renderHeader();
+    renderGrid();
+  }
+}
+
+// ---------------- 渲染 ----------------
+
+function renderAll() {
+  renderSidebarCounts();
+  renderAuthorList();
+  renderHeader();
+  renderToolbar();
+  renderSyncBar();
+  renderGrid();
+  renderBatchBar();
+}
+
+function renderSidebarCounts() {
+  document.getElementById("cntAll").textContent = state.counts.all_visible || 0;
+  document.getElementById("cntTodo").textContent = state.counts.todo || 0;
+  document.getElementById("cntDone").textContent = state.counts.done || 0;
+  document.getElementById("cntSkip").textContent = state.counts.skip || 0;
+
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    const v = btn.getAttribute("data-view");
+    btn.classList.toggle("active", state.view === v);
+  });
+}
+
+function renderAuthorList() {
+  const box = document.getElementById("authorList");
+  if (!state.authors.length) {
+    box.innerHTML = `<div style="padding:12px 10px;font-size:12px;color:var(--text-3)">暂无关注作者，点右上角「+ 添加作者」开始收集。</div>`;
+    return;
+  }
+  box.innerHTML = state.authors.map(a => {
+    const uid = a.sec_uid || "";
+    const plat = (a.platform || "douyin").toLowerCase();
+    const active = state.view === "author" && state.sec_uid === uid;
+    const c = a.counts || {};
+    const s = a.sync || {};
+    const isSyncing = state.sync.running && state.sync.current_sec_uid === uid;
+    const av = proxyImg(a.avatar, plat);
+
+    let badge = "";
+    if (isSyncing) {
+      badge = `<span style="color:var(--todo)">同步中…</span>`;
+    } else if (s.error) {
+      badge = `<span class="err-tag" title="${esc(s.error)}">同步失败</span>`;
+    } else if (s.added > 0) {
+      badge = `<span class="new-tag">+${s.added}</span>`;
+    }
+
+    return `
+      <div class="author-item ${active ? "active" : ""}" onclick="switchView('author', '${esc(uid)}')">
+        <div class="av-wrap">
+          <img src="${esc(av)}" alt="" onerror="this.style.visibility='hidden'">
+          <span class="plat-mini ${plat === 'bilibili' ? 'bilibili' : 'douyin'}">${plat === 'bilibili' ? 'B' : '抖'}</span>
+        </div>
+        <div class="au-main">
+          <div class="au-name">
+            <span style="overflow:hidden;text-overflow:ellipsis">${esc(a.nickname || "未知作者")}</span>
+          </div>
+          <div class="au-sub">
+            <span>可见 ${c.visible || 0}</span>
+            ${c.todo ? `<span>· 待做 ${c.todo}</span>` : ""}
+            ${badge}
+          </div>
+        </div>
+        <button class="au-del" title="取消关注" onclick="event.stopPropagation();deleteAuthor('${esc(uid)}','${esc(a.nickname || "")}')">×</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderHeader() {
+  const titleEl = document.getElementById("viewTitle");
+  const subEl = document.getElementById("viewSub");
+  const moreTop = document.getElementById("btnAuthorMoreTop");
+  const originTop = document.getElementById("btnAuthorOriginTop");
+  const moreWrap = document.getElementById("loadMoreWrap");
+
+  const pathEl = document.getElementById("topDownloadPath");
+  pathEl.textContent = (state.settings && state.settings.download_dir) || "默认 downloads 目录";
+
+  let title = "全部作者";
+  let sub = "";
+  moreTop.style.display = "none";
+  originTop.style.display = "none";
+  originTop.removeAttribute("href");
+  moreWrap.style.display = "none";
+
+  if (state.view === "all") {
+    title = "全部作者";
+    const totalHidden = (state.counts.done || 0) + (state.counts.skip || 0);
+    sub = `共 ${state.videos.length} 条可见视频（已自动隐藏 ${totalHidden} 条已做/不做）`;
+  } else if (state.view === "todo") {
+    title = "待做视频";
+    sub = `共 ${state.videos.length} 条待做内容，可随时下载或标为已做`;
+  } else if (state.view === "done") {
+    title = "已做归档";
+    sub = `共 ${state.videos.length} 条已做内容（已从作者页面移除，不显示）`;
+  } else if (state.view === "skip") {
+    title = "不做归档";
+    sub = `共 ${state.videos.length} 条不做内容（已从作者页面移除，不显示）`;
+  } else if (state.view === "author") {
+    const au = state.authors.find(x => x.sec_uid === state.sec_uid);
+    if (au) {
+      const c = au.counts || {};
+      const platText = au.platform === "bilibili" ? "B站 UP主" : "抖音作者";
+      const originUrl = au.url || (
+        au.platform === "bilibili"
+          ? `https://space.bilibili.com/${au.sec_uid}`
+          : `https://www.douyin.com/user/${au.sec_uid}`
+      );
+      title = `${au.nickname || "作者"} <span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-2);border:1px solid var(--line)">${platText}</span>`;
+      sub = `当前可见 ${state.videos.length} 条 · 待做 ${c.todo || 0} · 已隐藏 ${(c.done || 0) + (c.skip || 0)} 条已做/不做`;
+      moreTop.style.display = "inline-flex";
+      if (originUrl) {
+        originTop.href = originUrl;
+        originTop.style.display = "inline-flex";
+      }
+      if (!au.sync || au.sync.has_more !== false) {
+        moreWrap.style.display = "block";
+      }
+    } else {
+      title = "作者页面";
+      sub = "";
+    }
+  }
+
+  titleEl.innerHTML = title;
+  subEl.textContent = sub;
+
+  const limitBar = document.getElementById("douyinLimitBar");
+  const curAu = state.view === "author" ? state.authors.find(x => x.sec_uid === state.sec_uid) : null;
+  const showLimit = !!(
+    curAu &&
+    curAu.platform === "douyin" &&
+    curAu.sync &&
+    curAu.sync.login_limited &&
+    !(state.douyinCookie && state.douyinCookie.has_sessionid)
+  );
+  limitBar.classList.toggle("show", showLimit);
+}
+
+function renderToolbar() {
+  const arrow = state.order === "asc" ? " ↑" : " ↓";
+  const timeBtn = document.getElementById("sortTimeBtn");
+  const diggBtn = document.getElementById("sortDiggBtn");
+  const playBtn = document.getElementById("sortPlayBtn");
+  const pinBtn = document.getElementById("pinTopBtn");
+
+  timeBtn.classList.toggle("active", state.sort_by === "create_time");
+  diggBtn.classList.toggle("active", state.sort_by === "digg");
+  playBtn.classList.toggle("active", state.sort_by === "play");
+
+  timeBtn.textContent = "发布时间" + (state.sort_by === "create_time" ? arrow : "");
+  diggBtn.textContent = "点赞量" + (state.sort_by === "digg" ? arrow : "");
+  playBtn.textContent = "播放量" + (state.sort_by === "play" ? arrow : "");
+
+  pinBtn.style.display = state.view === "author" ? "inline-flex" : "none";
+  pinBtn.classList.toggle("active", !!state.pin_top);
+
+  const showSub = state.view === "all" || state.view === "author";
+  document.getElementById("subFilterDivider").style.display = showSub ? "block" : "none";
+  document.getElementById("subFilterGroup").style.display = showSub ? "flex" : "none";
+  document.querySelectorAll("#subFilterGroup .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-sub") === state.sub_filter);
+  });
+
+  const batchBtn = document.getElementById("btnBatchMode");
+  batchBtn.textContent = state.batchMode ? "退出批量" : "批量选择";
+  batchBtn.classList.toggle("btn-primary", state.batchMode);
+  batchBtn.classList.toggle("btn-sec", !state.batchMode);
+}
+
+function renderSyncBar() {
+  const dot = document.getElementById("syncDot");
+  const bar = document.getElementById("syncBar");
+  const text = document.getElementById("syncBarText");
+  const fill = document.getElementById("syncBarFill");
+  const btn = document.getElementById("btnSyncAll");
+
+  if (state.sync.running) {
+    dot.classList.add("busy");
+    bar.classList.add("show");
+    bar.classList.remove("err");
+    const total = Math.max(1, state.sync.total_authors || 1);
+    const done = state.sync.done_authors || 0;
+    const pct = Math.round((done / total) * 100);
+    fill.style.width = pct + "%";
+    text.textContent = `正在同步（${done}/${total}）：${state.sync.current_author || "准备中"}…`;
+    btn.disabled = true;
+    btn.textContent = `同步中 ${done}/${total}`;
+  } else {
+    dot.classList.remove("busy");
+    btn.disabled = false;
+    btn.textContent = "↻ 同步全部";
+    if (state.sync.errors && state.sync.errors.length > 0 && state.sync.finished_at) {
+      bar.classList.add("show", "err");
+      fill.style.width = "100%";
+      const firstErr = state.sync.errors[0];
+      text.textContent = `部分作者同步失败（${state.sync.errors.length} 位），如 ${firstErr.nickname}：${firstErr.error}`;
+    } else {
+      bar.classList.remove("show", "err");
+    }
+  }
+}
+
+function renderGrid() {
+  const grid = document.getElementById("videoGrid");
+  grid.classList.toggle("batch-mode", state.batchMode);
+
+  if (!state.videos.length) {
+    let hintTitle = "这里还没有视频";
+    let hintSub = "可以先添加关注作者，或点击右上角「同步全部」。";
+    if (state.view === "todo") {
+      hintTitle = "待做列表是空的";
+      hintSub = "在作者页点击视频卡片上的「待做」按钮，即可收藏到这里。";
+    } else if (state.view === "done") {
+      hintTitle = "还没有已做记录";
+      hintSub = "点击「已做」的视频会从作者页移除并归档到这里。";
+    } else if (state.view === "skip") {
+      hintTitle = "还没有不做记录";
+      hintSub = "点击「不做」的视频会从作者页移除并归档到这里。";
+    } else if (state.keyword.trim()) {
+      hintTitle = "没有匹配搜索词的视频";
+      hintSub = "换个关键词或清空搜索框试试。";
+    }
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1 / -1">
+        <h3>${hintTitle}</h3>
+        <p>${hintSub}</p>
+        ${!state.authors.length ? `<button class="btn btn-primary" onclick="openModal('addAuthorModal')">+ 添加第一位作者</button>` : ""}
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = state.videos.map(v => renderCardHtml(v)).join("");
+}
+
+function renderCardHtml(v) {
+  const key = v.video_key;
+  const plat = (v.platform || "douyin").toLowerCase();
+  const stats = v.stats || {};
+  const isImg = v.type === "images";
+  const selected = state.selected.has(key);
+  const task = state.tasksByKey[key];
+  const cov = proxyImg(v.cover, plat);
+  const av = proxyImg(v.author_avatar, plat);
+
+  let rightTag = "";
+  if (isImg) {
+    rightTag = `<span class="tag img">图集 ${(v.images || []).length || ""}P</span>`;
+  } else if (v.duration) {
+    rightTag = `<span class="tag">${fmtDur(v.duration)}</span>`;
+  }
+
+  let dlBtnHtml = "";
+  if (task && (task.state === "queued" || task.state === "running")) {
+    const pct = task.percent >= 0 ? ` ${task.percent}%` : "…";
+    dlBtnHtml = `<button class="dl-btn busy" onclick="openQueueModal()">下载中${pct}</button>`;
+  } else if (v.downloaded) {
+    dlBtnHtml = `
+      <button class="dl-btn done" onclick="locateFile('${esc(v.download_path)}')" title="${esc(v.download_path)}">✓ 已下载·打开</button>
+      <button class="ico-btn" onclick="downloadOne('${esc(key)}')" title="重新下载">↻</button>
+    `;
+  } else if (task && task.state === "error") {
+    dlBtnHtml = `<button class="dl-btn err" onclick="downloadOne('${esc(key)}')" title="${esc(task.error)}">失败·重试</button>`;
+  } else {
+    dlBtnHtml = `<button class="dl-btn" onclick="downloadOne('${esc(key)}')">${isImg ? "下载图集" : "下载"}</button>`;
+  }
+
+  const statLine = plat === "bilibili" && !stats.digg
+    ? `<span>▶ ${fmtNum(stats.play || 0)}</span>`
+    : `<span>♥ ${fmtNum(stats.digg || 0)}</span>${stats.play ? `<span>▶ ${fmtNum(stats.play)}</span>` : ""}`;
+
+  return `
+    <article class="vcard ${selected ? "selected" : ""}" data-key="${esc(key)}">
+      <div class="cover-box" onclick="onCoverClick('${esc(key)}')">
+        ${cov ? `<img src="${esc(cov)}" loading="lazy" alt="" onerror="this.style.display='none'">` : `<div class="cover-fallback">暂无封面</div>`}
+        <div class="cov-top-l">
+          <span class="pick-ck" onclick="event.stopPropagation();toggleSelect('${esc(key)}')"></span>
+          <span class="tag ${plat === 'bilibili' ? 'bili' : 'dy'}">${plat === 'bilibili' ? 'B站' : '抖音'}</span>
+          ${v.is_top ? `<span class="tag top">置顶</span>` : ""}
+          ${v.downloaded ? `<span class="tag dl-ok">已存</span>` : ""}
+        </div>
+        <div class="cov-top-r">${rightTag}</div>
+        <div class="cov-bot">
+          <div class="cov-stats">${statLine}</div>
+          <span>${fmtDate(v.create_time)}</span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="card-title" onclick="openPreview('${esc(key)}')" title="${esc(v.title)}">${esc(v.title || "(无标题)")}</div>
+        <div class="card-author">
+          <button class="card-author-btn" onclick="switchView('author','${esc(v.sec_uid)}')">
+            ${av ? `<img src="${esc(av)}" alt="" onerror="this.style.display='none'">` : ""}
+            <span>${esc(v.author_name || "未知作者")}</span>
+          </button>
+          <span style="color:var(--text-3)">${v.status === 'todo' ? '★待做' : v.status === 'done' ? '✓已做' : v.status === 'skip' ? '✕不做' : ''}</span>
+        </div>
+
+        <div class="cls-row">
+          <button class="cls-btn todo ${v.status === 'todo' ? 'on' : ''}" onclick="setVideoStatus('${esc(key)}','todo')">待做</button>
+          <button class="cls-btn skip ${v.status === 'skip' ? 'on' : ''}" onclick="setVideoStatus('${esc(key)}','skip')">不做</button>
+          <button class="cls-btn done ${v.status === 'done' ? 'on' : ''}" onclick="setVideoStatus('${esc(key)}','done')">已做</button>
+        </div>
+
+        <div class="act-row">
+          ${dlBtnHtml}
+          <button class="ico-btn" onclick="openPreview('${esc(key)}')">预览</button>
+          ${v.share_url ? `<a class="ico-btn" href="${esc(v.share_url)}" target="_blank" rel="noopener" title="打开原网页">↗</a>` : ""}
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderBatchBar() {
+  const bar = document.getElementById("batchBar");
+  const cnt = document.getElementById("batchCount");
+  if (!state.batchMode) {
+    bar.classList.remove("show");
+    return;
+  }
+  bar.classList.add("show");
+  cnt.textContent = `已选 ${state.selected.size} 条`;
+}
+
+// ---------------- 视图 / 排序 / 筛选 ----------------
+
+function switchView(view, secUid) {
+  state.view = view;
+  state.sec_uid = secUid || "";
+  if (view !== "all" && view !== "author") {
+    state.sub_filter = "all";
+  }
+  state.selected.clear();
+  document.getElementById("sidebar").classList.remove("open");
+  renderToolbar();
+  renderBatchBar();
+  refreshVideos();
+}
+
+function setSort(sortBy) {
+  if (state.sort_by === sortBy) {
+    state.order = state.order === "desc" ? "asc" : "desc";
+  } else {
+    state.sort_by = sortBy;
+    state.order = "desc";
+  }
+  renderToolbar();
+  refreshVideos();
+}
+
+function togglePinTop() {
+  state.pin_top = !state.pin_top;
+  renderToolbar();
+  refreshVideos();
+}
+
+function setSubFilter(sub) {
+  state.sub_filter = sub;
+  renderToolbar();
+  refreshVideos();
+}
+
+function onSearchInput() {
+  state.keyword = document.getElementById("searchInput").value || "";
+  if (searchDebounce) clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(refreshVideos, 180);
+}
+
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("open");
+}
+
+// ---------------- 收藏分类（待做 / 不做 / 已做） ----------------
+
+async function setVideoStatus(videoKey, targetStatus) {
+  const item = state.videos.find(x => x.video_key === videoKey);
+  const prevStatus = item ? (item.status || "") : "";
+  const nextStatus = prevStatus === targetStatus ? "" : targetStatus;
+
+  const res = await apiPost("/api/workbench/video/status", {
+    video_keys: [videoKey],
+    status: nextStatus,
+  });
+  if (!res.success) {
+    showToast(res.error || "更新分类失败");
+    return;
+  }
+
+  state.counts = res.counts || state.counts;
+  state.authors = res.authors || state.authors;
+
+  if ((state.view === "all" || state.view === "author") && (nextStatus === "done" || nextStatus === "skip")) {
+    const label = nextStatus === "done" ? "已做" : "不做";
+    showToast(`已标为「${label}」，并从作者页移除`, { keys: [videoKey], prevStatus });
+  } else if (nextStatus === "todo") {
+    showToast("已存入「待做」", { keys: [videoKey], prevStatus });
+  } else if (nextStatus === "") {
+    showToast("已恢复为未分类");
+  } else {
+    const map = { todo: "待做", done: "已做", skip: "不做" };
+    showToast(`已移至「${map[nextStatus] || nextStatus}」`, { keys: [videoKey], prevStatus });
+  }
+
+  await refreshVideos();
+  if (state.previewKey === videoKey) {
+    const updated = (res.items || []).find(x => x.video_key === videoKey);
+    if (updated) renderPreviewClsRow(updated);
+  }
+}
+
+async function undoLastStatus() {
+  if (!state.lastUndo) return;
+  const u = state.lastUndo;
+  state.lastUndo = null;
+  document.getElementById("toast").classList.remove("show");
+  const res = await apiPost("/api/workbench/video/status", {
+    video_keys: u.keys,
+    status: u.prevStatus || "",
+  });
+  if (res.success) {
+    showToast("已撤销操作");
+    await refreshVideos();
+  }
+}
+
+// ---------------- 批量选择 ----------------
+
+function toggleBatchMode() {
+  state.batchMode = !state.batchMode;
+  if (!state.batchMode) state.selected.clear();
+  renderToolbar();
+  renderGrid();
+  renderBatchBar();
+}
+
+function onCoverClick(key) {
+  if (state.batchMode) {
+    toggleSelect(key);
+  } else {
+    openPreview(key);
+  }
+}
+
+function toggleSelect(key) {
+  if (state.selected.has(key)) state.selected.delete(key);
+  else state.selected.add(key);
+  const card = document.querySelector(`.vcard[data-key="${CSS.escape(key)}"]`);
+  if (card) card.classList.toggle("selected", state.selected.has(key));
+  renderBatchBar();
+}
+
+function selectAllVisible() {
+  state.videos.forEach(v => state.selected.add(v.video_key));
+  renderGrid();
+  renderBatchBar();
+}
+
+function clearSelection() {
+  state.selected.clear();
+  renderGrid();
+  renderBatchBar();
+}
+
+async function batchStatus(status) {
+  const keys = Array.from(state.selected);
+  if (!keys.length) return showToast("请先勾选视频");
+  const res = await apiPost("/api/workbench/video/status", {
+    video_keys: keys,
+    status: status,
+  });
+  if (!res.success) return showToast(res.error || "批量操作失败");
+  state.selected.clear();
+  const label = { todo: "待做", done: "已做", skip: "不做" }[status] || "未分类";
+  showToast(`已将 ${keys.length} 条视频标为「${label}」`);
+  await refreshVideos();
+  renderBatchBar();
+}
+
+async function batchDownload() {
+  const keys = Array.from(state.selected);
+  if (!keys.length) return showToast("请先勾选视频");
+  await submitDownloadKeys(keys);
+}
+
+// ---------------- 同步与作者管理 ----------------
+
+async function triggerSync(onlyCurrentAuthor, triggerType) {
+  const body = {
+    trigger: triggerType || "manual",
+    force: triggerType !== "auto",
+  };
+  if (onlyCurrentAuthor && state.view === "author" && state.sec_uid) {
+    body.sec_uids = [state.sec_uid];
+  }
+  const res = await apiPost("/api/workbench/sync", body);
+  if (res.success && res.sync) {
+    state.sync = res.sync;
+    renderSyncBar();
+    renderAuthorList();
+    if (state.sync.running) {
+      startSyncPolling();
+    } else if (res.sync.skipped) {
+      // 刚同步过，无需重复打扰
+    }
+  }
+}
+
+function startSyncPolling() {
+  if (syncPollTimer) return;
+  syncPollTimer = setInterval(async () => {
+    try {
+      const res = await apiGet("/api/workbench/sync/status");
+      if (!res.success) return;
+      state.sync = res.sync;
+      state.counts = res.counts || state.counts;
+      state.authors = res.authors || state.authors;
+      renderSyncBar();
+      renderSidebarCounts();
+      renderAuthorList();
+      if (!state.sync.running) {
+        clearInterval(syncPollTimer);
+        syncPollTimer = null;
+        await refreshVideos();
+        if (state.sync.new_total > 0) {
+          showToast(`同步完成，新收集 ${state.sync.new_total} 条视频`);
+        } else if (state.sync.trigger !== "auto") {
+          showToast("所有作者已同步到最新");
+        }
+      }
+    } catch (_) {
+      // 忽略单次轮询抖动
+    }
+  }, 850);
+}
+
+async function submitAddAuthor() {
+  const input = document.getElementById("addAuthorInput");
+  const errEl = document.getElementById("addAuthorErr");
+  const btn = document.getElementById("btnSubmitAuthor");
+  const text = (input.value || "").trim();
+  errEl.style.display = "none";
+  if (!text) {
+    errEl.textContent = "请粘贴作者主页链接或作品链接";
+    errEl.style.display = "block";
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "正在识别并关注…";
+  try {
+    const res = await apiPost("/api/workbench/author/add", { text });
+    if (!res.success) {
+      errEl.textContent = res.error || "添加失败";
+      errEl.style.display = "block";
+      return;
+    }
+    input.value = "";
+    closeModal("addAuthorModal");
+    state.authors = res.authors || state.authors;
+    state.counts = res.counts || state.counts;
+    state.sync = res.sync || state.sync;
+    switchView("author", res.author.sec_uid);
+    renderSyncBar();
+    if (state.sync.running) startSyncPolling();
+    showToast(`已关注「${res.author.nickname}」，正在同步视频…`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "添加并同步";
+  }
+}
+
+async function deleteAuthor(secUid, name) {
+  if (!confirm(`确定取消关注「${name}」吗？（已标记待做/已做的视频记录会保留）`)) return;
+  const res = await apiPost("/api/workbench/author/delete", { sec_uid: secUid, keep_collected: true });
+  if (!res.success) return showToast(res.error || "取消关注失败");
+  state.authors = res.authors || [];
+  state.counts = res.counts || state.counts;
+  if (state.view === "author" && state.sec_uid === secUid) {
+    switchView("all", "");
+  } else {
+    renderSidebarCounts();
+    renderAuthorList();
+    refreshVideos();
+  }
+  showToast(`已取消关注「${name}」`);
+}
+
+async function loadMoreCurrentAuthor() {
+  if (state.view !== "author" || !state.sec_uid) return;
+  const btn = document.getElementById("btnLoadMore");
+  const topBtn = document.getElementById("btnAuthorMoreTop");
+  btn.disabled = true;
+  topBtn.disabled = true;
+  btn.textContent = "正在拉取…";
+  try {
+    const res = await apiPost("/api/workbench/author/more", { sec_uid: state.sec_uid });
+    if (!res.success) {
+      showToast(res.error || "加载更多失败");
+      return;
+    }
+    state.authors = res.authors || state.authors;
+    state.counts = res.counts || state.counts;
+    await refreshVideos();
+    const r = res.result || {};
+    showToast(`已拉取 ${r.fetched || 0} 条，新增 ${r.added || 0} 条`);
+  } finally {
+    btn.disabled = false;
+    topBtn.disabled = false;
+    btn.textContent = "拉取该作者更早的作品";
+  }
+}
+
+// ---------------- 下载与队列 ----------------
+
+function ingestTasks(list) {
+  state.allTasks = list || [];
+  let activeCount = 0;
+  for (const t of state.allTasks) {
+    const vk = t.meta && t.meta.video_key;
+    if (vk) {
+      const prev = state.tasksByKey[vk];
+      if (!prev || prev.id === t.id || t.state === "queued" || t.state === "running") {
+        state.tasksByKey[vk] = t;
+      }
+    }
+    if (t.state === "queued" || t.state === "running") activeCount++;
+  }
+  const badge = document.getElementById("qBadge");
+  badge.textContent = activeCount;
+  badge.classList.toggle("show", activeCount > 0);
+  if (activeCount > 0) startTaskPolling();
+}
+
+async function downloadOne(videoKey) {
+  await submitDownloadKeys([videoKey]);
+}
+
+async function submitDownloadKeys(keys) {
+  const res = await apiPost("/api/workbench/download", { video_keys: keys });
+  if (!res.success) {
+    showToast(res.error || "发起下载失败");
+    return;
+  }
+  ingestTasks(res.tasks || []);
+  renderGrid();
+  startTaskPolling();
+  showToast(`已加入下载队列（${(res.tasks || []).length} 个任务）`);
+}
+
+function startTaskPolling() {
+  if (taskPollTimer) return;
+  taskPollTimer = setInterval(async () => {
+    try {
+      const res = await apiGet("/api/save/list?limit=30");
+      const tasks = res.tasks || [];
+      let hadJustFinished = false;
+      for (const t of tasks) {
+        const vk = t.meta && t.meta.video_key;
+        if (vk) {
+          const prev = state.tasksByKey[vk];
+          if (prev && (prev.state === "running" || prev.state === "queued") && t.state === "done") {
+            hadJustFinished = true;
+          }
+          state.tasksByKey[vk] = t;
+        }
+      }
+      ingestTasks(tasks);
+      if (hadJustFinished) {
+        await refreshVideos();
+      } else {
+        renderGrid();
+      }
+      if (document.getElementById("queueModal").classList.contains("open")) {
+        renderQueueBody();
+      }
+      const anyActive = tasks.some(t => t.state === "queued" || t.state === "running");
+      if (!anyActive) {
+        clearInterval(taskPollTimer);
+        taskPollTimer = null;
+      }
+    } catch (_) {
+      // ignore
+    }
+  }, 900);
+}
+
+async function openQueueModal() {
+  openModal("queueModal");
+  const res = await apiGet("/api/save/list?limit=30");
+  ingestTasks(res.tasks || []);
+  renderQueueBody();
+}
+
+function renderQueueBody() {
+  const body = document.getElementById("queueBody");
+  if (!state.allTasks.length) {
+    body.innerHTML = `<div style="text-align:center;padding:30px 10px;color:var(--text-3)">暂无下载任务</div>`;
+    return;
+  }
+  body.innerHTML = state.allTasks.map(t => {
+    const pct = t.percent >= 0 ? t.percent : (t.state === "running" ? 35 : 0);
+    const barCls = t.state === "done" ? "done" : t.state === "error" ? "err" : "";
+    const speed = t.speed ? ` · ${fmtBytes(t.speed)}/s` : "";
+    return `
+      <div class="q-item">
+        <div class="q-top">
+          <span class="q-name" title="${esc(t.name)}">${esc(t.name)}</span>
+          <span style="font-size:12px;color:var(--text-2)">${t.percent >= 0 ? t.percent + "%" : t.state}</span>
+        </div>
+        <div class="q-bar"><i class="${barCls}" style="width:${pct}%"></i></div>
+        <div class="q-sub">
+          <span>${esc(t.detail || "")}${speed}</span>
+          <span>
+            ${(t.state === "queued" || t.state === "running") ? `<button class="btn btn-sec btn-sm" onclick="cancelTask('${esc(t.id)}')">取消</button>` : ""}
+            ${t.state === "done" && t.location ? `<button class="btn btn-sec btn-sm" onclick="locateFile('${esc(t.location)}')">定位文件</button>` : ""}
+          </span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function fmtBytes(b) {
+  const n = Number(b || 0);
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+  if (n >= 1024) return (n / 1024).toFixed(1) + " KB";
+  return n + " B";
+}
+
+async function cancelTask(id) {
+  await apiPost("/api/save/cancel", { id });
+  const res = await apiGet("/api/save/list?limit=30");
+  ingestTasks(res.tasks || []);
+  renderQueueBody();
+}
+
+async function locateFile(path) {
+  const res = await apiPost("/api/workbench/open-folder", { select_file: path });
+  if (!res.success) showToast(res.error || "无法定位文件");
+}
+
+async function openFolder(path) {
+  const res = await apiPost("/api/workbench/open-folder", { path: path || "" });
+  if (!res.success) showToast(res.error || "打开文件夹失败");
+}
+
+// ---------------- 预览弹窗 ----------------
+
+async function openPreview(videoKey) {
+  const localItem = state.videos.find(x => x.video_key === videoKey);
+  if (!localItem) return;
+  state.previewKey = videoKey;
+  renderPreviewContent(localItem, true);
+  openModal("previewModal");
+
+  try {
+    const res = await apiPost("/api/workbench/video/preview", { video_key: videoKey });
+    if (res.success && res.video && state.previewKey === videoKey) {
+      const idx = state.videos.findIndex(x => x.video_key === videoKey);
+      if (idx >= 0) state.videos[idx] = res.video;
+      renderPreviewContent(res.video, false);
+      renderGrid();
+    }
+  } catch (_) {
+    // 保持本地缓存展示
+  }
+}
+
+function renderPreviewContent(item, loading) {
+  const plat = (item.platform || "douyin").toLowerCase();
+  const stats = item.stats || {};
+  document.getElementById("pvHeadTitle").textContent = `${item.author_name || "作者"} · 作品预览`;
+  document.getElementById("pvTitle").textContent = item.title || "(无标题)";
+  document.getElementById("pvDesc").textContent = item.desc || "（无正文文案）";
+  document.getElementById("pvMeta").innerHTML = `
+    <span>平台：<b>${plat === "bilibili" ? "B站" : "抖音"}</b></span>
+    <span>发布：<b>${fmtDateTime(item.create_time)}</b></span>
+    <span>点赞：<b>${fmtNum(stats.digg || 0)}</b></span>
+    <span>播放：<b>${fmtNum(stats.play || 0)}</b></span>
+    <span>评论：<b>${fmtNum(stats.comment || 0)}</b></span>
+  `;
+
+  const mediaBox = document.getElementById("pvMediaBox");
+  if (item.type === "images" && (item.images || []).length) {
+    mediaBox.innerHTML = `<div class="pv-imgs">${item.images.map(u => `<img src="${esc(proxyImg(u, plat))}" alt="">`).join("")}</div>`;
+  } else if (plat === "douyin" && item.video_urls && item.video_urls.length) {
+    const src = proxyImg(item.video_urls[0], "douyin");
+    const poster = proxyImg(item.cover, "douyin");
+    mediaBox.innerHTML = `<video controls playsinline preload="metadata" poster="${esc(poster)}" src="${esc(src)}"></video>`;
+  } else {
+    const cov = proxyImg(item.cover, plat);
+    mediaBox.innerHTML = `
+      <div style="position:relative;width:100%;text-align:center">
+        ${cov ? `<img src="${esc(cov)}" alt="">` : `<div style="padding:40px;color:#9ca3af">暂无预览图</div>`}
+        <div style="position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;padding:6px 10px;border-radius:8px">
+          ${loading ? "正在获取最新地址…" : (plat === "bilibili" ? "B站 音视频为独立分轨，请点右侧「下载」合流保存为 MP4" : "未能直接播放，请点右侧下载")}
+        </div>
+      </div>
+    `;
+  }
+
+  renderPreviewClsRow(item);
+
+  const dlBtn = document.getElementById("pvDlBtn");
+  dlBtn.onclick = () => downloadOne(item.video_key);
+  dlBtn.textContent = item.downloaded ? "重新下载到本地目录" : "下载到本地目录";
+
+  const link = document.getElementById("pvOriginLink");
+  link.href = item.share_url || "#";
+  link.style.display = item.share_url ? "inline-flex" : "none";
+}
+
+function renderPreviewClsRow(item) {
+  const row = document.getElementById("pvClsRow");
+  row.innerHTML = `
+    <button class="cls-btn todo ${item.status === 'todo' ? 'on' : ''}" onclick="setVideoStatus('${esc(item.video_key)}','todo')">待做</button>
+    <button class="cls-btn skip ${item.status === 'skip' ? 'on' : ''}" onclick="setVideoStatus('${esc(item.video_key)}','skip')">不做</button>
+    <button class="cls-btn done ${item.status === 'done' ? 'on' : ''}" onclick="setVideoStatus('${esc(item.video_key)}','done')">已做</button>
+  `;
+}
+
+function closePreviewModal() {
+  state.previewKey = "";
+  document.getElementById("pvMediaBox").innerHTML = "";
+  closeModal("previewModal");
+}
+
+// ---------------- 设置与 B站 Cookie ----------------
+
+async function openSettingsModal(focusDouyin) {
+  openModal("settingsModal");
+  document.getElementById("cfgMsg").textContent = "";
+  const res = await apiGet("/api/workbench/settings");
+  if (res.success && res.settings) {
+    state.settings = res.settings;
+    document.getElementById("cfgDownloadDir").value = res.settings.download_dir || "";
+    document.getElementById("cfgOrganizeByAuthor").checked = !!res.settings.organize_by_author;
+    document.getElementById("cfgAutoSync").checked = !!res.settings.auto_sync_on_open;
+    document.getElementById("cfgSyncPages").value = String(res.settings.sync_pages || 2);
+  }
+  loadDouyinStatus();
+  loadBiliStatus();
+  if (focusDouyin) {
+    setTimeout(() => document.getElementById("douyinCookieInput").focus(), 80);
+  }
+}
+
+async function loadDouyinStatus() {
+  const el = document.getElementById("douyinStatusText");
+  try {
+    const res = await apiGet("/api/douyin/config");
+    const st = res.status || {};
+    state.douyinCookie = st;
+    if (st.configured) {
+      el.textContent = st.has_sessionid
+        ? `已配置抖音登录 Cookie（${st.key_count} 个字段 · 含 sessionid 登录态）`
+        : `已保存抖音 Cookie（${st.key_count} 个字段，未检测到 sessionid，可能仍受限）`;
+    } else {
+      el.textContent = "当前未配置（游客模式会被抖音隐藏部分最新作品并限制翻页）";
+    }
+  } catch (_) {
+    el.textContent = "无法读取抖音 Cookie 配置状态";
+  }
+}
+
+async function saveDouyinCookie() {
+  const text = document.getElementById("douyinCookieInput").value || "";
+  const msg = document.getElementById("cfgMsg");
+  const res = await apiPost("/api/douyin/config", { text });
+  if (!res.success) {
+    msg.style.color = "var(--danger)";
+    msg.textContent = res.error || "抖音 Cookie 保存失败";
+    return;
+  }
+  state.douyinCookie = res.status || {};
+  document.getElementById("douyinCookieInput").value = "";
+  msg.style.color = "var(--done)";
+  msg.textContent = res.warning || "抖音 Cookie 已保存";
+  loadDouyinStatus();
+  renderHeader();
+  triggerSync(false, "manual");
+}
+
+async function clearDouyinCookie() {
+  const res = await fetch(apiUrl("/api/douyin/config"), { method: "DELETE" }).then(r => r.json());
+  state.douyinCookie = res.status || {};
+  document.getElementById("cfgMsg").textContent = res.warning || "已清除抖音 Cookie";
+  loadDouyinStatus();
+  renderHeader();
+}
+
+async function loadBiliStatus() {
+  const el = document.getElementById("biliStatusText");
+  try {
+    const res = await apiGet("/api/bili/config");
+    const acc = res.account || {};
+    const ffmpegOk = res.ffmpeg_available;
+    let txt = acc.logged_in
+      ? `已登录 B站：${acc.uname || "账号"}${acc.vip ? "（大会员）" : ""}`
+      : "当前未登录 B站（最高 480P，填入 Cookie 可解锁 1080P/4K）";
+    txt += ffmpegOk ? " · ffmpeg 可用" : " · ⚠ 未检测到 ffmpeg（B站合流需要）";
+    el.textContent = txt;
+  } catch (_) {
+    el.textContent = "无法读取 B站 配置状态";
+  }
+}
+
+async function pickDownloadFolder() {
+  const btn = document.getElementById("btnPickFolder");
+  btn.disabled = true;
+  btn.textContent = "选择中…";
+  try {
+    const res = await apiPost("/api/workbench/pick-folder", {});
+    if (!res.success) {
+      showToast(res.error || "打开文件夹选择器失败");
+      return;
+    }
+    if (!res.cancelled && res.path) {
+      document.getElementById("cfgDownloadDir").value = res.path;
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "浏览…";
+  }
+}
+
+async function saveSettings() {
+  const btn = document.getElementById("btnSaveSettings");
+  const msg = document.getElementById("cfgMsg");
+  btn.disabled = true;
+  try {
+    const res = await apiPost("/api/workbench/settings", {
+      download_dir: document.getElementById("cfgDownloadDir").value,
+      organize_by_author: document.getElementById("cfgOrganizeByAuthor").checked,
+      auto_sync_on_open: document.getElementById("cfgAutoSync").checked,
+      sync_pages: Number(document.getElementById("cfgSyncPages").value || 2),
+    });
+    if (!res.success) {
+      msg.style.color = "var(--danger)";
+      msg.textContent = res.error || "保存失败";
+      return;
+    }
+    state.settings = res.settings;
+    renderHeader();
+    msg.style.color = "var(--done)";
+    msg.textContent = "设置已保存！";
+    showToast("下载路径与工作台设置已保存");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function saveBiliCookie() {
+  const text = document.getElementById("biliCookieInput").value || "";
+  const msg = document.getElementById("cfgMsg");
+  const res = await apiPost("/api/bili/config", { text });
+  if (!res.success) {
+    msg.style.color = "var(--danger)";
+    msg.textContent = res.error || "Cookie 保存失败";
+    return;
+  }
+  document.getElementById("biliCookieInput").value = "";
+  msg.style.color = "var(--done)";
+  msg.textContent = res.warning || "B站 Cookie 已保存";
+  loadBiliStatus();
+}
+
+async function clearBiliCookie() {
+  const res = await fetch(apiUrl("/api/bili/config"), { method: "DELETE" }).then(r => r.json());
+  document.getElementById("cfgMsg").textContent = res.warning || "已清除";
+  loadBiliStatus();
+}
+
+// ---------------- 单链无水印解析与添加作者 ----------------
+
+let lastSingleParsed = null;
+
+function openAddAuthorModal(prefill) {
+  document.getElementById("addAuthorErr").style.display = "none";
+  const inp = document.getElementById("addAuthorInput");
+  if (typeof prefill === "string") inp.value = prefill;
+  openModal("addAuthorModal");
+  setTimeout(() => inp.focus(), 50);
+}
+
+function openSingleParseModal() {
+  openModal("singleParseModal");
+  setTimeout(() => document.getElementById("spInput").focus(), 50);
+}
+
+function switchFromSingleToAddAuthor() {
+  const raw = (document.getElementById("spInput").value || "").trim();
+  closeModal("singleParseModal");
+  openAddAuthorModal(raw);
+}
+
+function _parsedAuthorInfo(plat, d, rawInput) {
+  if (plat === "douyin") {
+    const au = (d.author && typeof d.author === "object") ? d.author : {};
+    const avatars = Array.isArray(au.avatar) ? au.avatar : [];
+    const secUid = (au.sec_uid || "").trim();
+    return {
+      supported: true,
+      authorId: secUid,
+      nickname: (au.nickname || "抖音作者").trim(),
+      avatar: d.author_avatar || avatars[0] || "",
+      followText: secUid || d.source_url || rawInput,
+      platLabel: "抖音",
+    };
+  }
+  if (plat === "bilibili") {
+    const mid = String(d.author_mid || "").trim();
+    return {
+      supported: true,
+      authorId: mid,
+      nickname: (typeof d.author === "string" ? d.author : ((d.author && d.author.nickname) || "B站 UP主")).trim(),
+      avatar: d.author_avatar || "",
+      followText: mid ? ("https://space.bilibili.com/" + mid) : (d.source_url || rawInput),
+      platLabel: "B站",
+    };
+  }
+  const name = typeof d.author === "string" ? d.author : ((d.author && (d.author.nickname || d.author.name)) || "未知作者");
+  const av = d.author_avatar || (d.author && Array.isArray(d.author.avatar) ? d.author.avatar[0] : (d.author && d.author.avatar)) || "";
+  return {
+    supported: false,
+    authorId: "",
+    nickname: (name || "未知作者").trim(),
+    avatar: av || "",
+    followText: "",
+    platLabel: plat === "tiktok" ? "TikTok" : (plat === "xiaohongshu" ? "小红书" : plat),
+  };
+}
+
+async function runSingleParse() {
+  const text = (document.getElementById("spInput").value || "").trim();
+  const box = document.getElementById("spResult");
+  const btn = document.getElementById("spBtn");
+  if (!text) return;
+  btn.disabled = true;
+  btn.textContent = "解析中…";
+  box.innerHTML = "";
+  lastSingleParsed = null;
+
+  try {
+    const res = await apiPost("/api/parse", { text });
+    if (!res.success) {
+      const looksLikeUser = /\/user\/|space\.bilibili\.com|v\.douyin\.com|b23\.tv/i.test(text);
+      box.innerHTML = `
+        <div style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;padding:12px;font-size:13px">
+          <div>${esc(res.error || "解析失败")}</div>
+          ${looksLikeUser ? `<div style="margin-top:8px"><button class="btn btn-primary btn-sm" onclick="switchFromSingleToAddAuthor()">这是作者主页？点击改为「添加作者并关注」</button></div>` : ""}
+        </div>
+      `;
+      return;
+    }
+
+    const d = res.data || {};
+    const plat = (res.platform || d.platform || "").toLowerCase();
+    lastSingleParsed = { plat, data: d };
+
+    const coverUrl = d.cover || (Array.isArray(d.images) && d.images[0]) || "";
+    const coverProxy = d.cover_proxy ? apiUrl(d.cover_proxy) : proxyImg(coverUrl, plat);
+    const auInfo = _parsedAuthorInfo(plat, d, text);
+    const avProxy = proxyImg(auInfo.avatar, plat);
+
+    const isFollowed = !!(auInfo.authorId && state.authors.some(a => a.sec_uid === auInfo.authorId));
+    let followBtnHtml = "";
+    if (auInfo.supported && auInfo.followText) {
+      if (isFollowed) {
+        followBtnHtml = `<button class="btn-follow-mini followed" onclick="jumpToFollowedAuthor('${esc(auInfo.authorId)}')">✓ 已关注 · 查看作品</button>`;
+      } else {
+        followBtnHtml = `<button class="btn-follow-mini" id="spFollowBtn" onclick="followFromParsed('${esc(auInfo.followText)}','${esc(auInfo.nickname)}',this)">+ 关注作者</button>`;
+      }
+    } else {
+      followBtnHtml = `<span style="font-size:11.5px;color:var(--text-3)">仅抖音/B站支持关注同步</span>`;
+    }
+
+    const stats = d.stats || {};
+    const digg = stats.digg ?? stats.like ?? 0;
+    const play = stats.play ?? stats.view ?? 0;
+    const comment = stats.comment ?? stats.reply ?? 0;
+    const pubTime = d.create_time || d.pubdate || 0;
+
+    let rightTag = "";
+    if (d.images && d.images.length) {
+      rightTag = `<span class="tag img">图集 ${d.images.length}P</span>`;
+    } else if (d.duration) {
+      rightTag = `<span class="tag">${fmtDur(d.duration)}</span>`;
+    }
+
+    const qualities = Array.isArray(d.qualities) ? d.qualities : [];
+    let qualitySelectHtml = "";
+    if (qualities.length > 1 && !(d.images && d.images.length)) {
+      qualitySelectHtml = `
+        <select class="input" id="spQualitySel" style="width:auto;max-width:240px;padding:6px 10px;font-size:12.5px">
+          ${qualities.map((q, idx) => `<option value="${idx}">${esc(q.label || q.name || ("档位" + (idx + 1)))}</option>`).join("")}
+        </select>
+      `;
+    }
+
+    const originHref = d.source_url || (plat === "bilibili" && d.bvid ? `https://www.bilibili.com/video/${d.bvid}` : "");
+
+    box.innerHTML = `
+      <div class="sp-card">
+        <div class="sp-cover">
+          ${coverProxy ? `<img src="${esc(coverProxy)}" alt="" onerror="this.style.display='none'">` : `<div class="cover-fallback">暂无封面</div>`}
+          <div class="cov-top-l"><span class="tag ${plat === 'bilibili' ? 'bili' : 'dy'}">${esc(auInfo.platLabel)}</span></div>
+          <div class="cov-top-r">${rightTag}</div>
+        </div>
+        <div class="sp-info">
+          <div class="sp-title">${esc(d.title || "解析成功")}</div>
+
+          <div class="sp-author-bar">
+            <div class="sp-author-left">
+              ${avProxy ? `<img src="${esc(avProxy)}" alt="" onerror="this.style.visibility='hidden'">` : ""}
+              <div class="sp-author-meta">
+                <div class="sp-author-name">${esc(auInfo.nickname)}</div>
+                <div class="sp-author-sub">${esc(auInfo.platLabel)}作者${auInfo.authorId ? " · ID " + esc(auInfo.authorId.slice(0, 14)) + (auInfo.authorId.length > 14 ? "…" : "") : ""}</div>
+              </div>
+            </div>
+            ${followBtnHtml}
+          </div>
+
+          <div class="sp-stats">
+            <span>♥ 点赞 <b>${fmtNum(digg)}</b></span>
+            ${play ? `<span>▶ 播放 <b>${fmtNum(play)}</b></span>` : ""}
+            <span>💬 评论 <b>${fmtNum(comment)}</b></span>
+            ${pubTime ? `<span>🕒 ${fmtDate(pubTime)}</span>` : ""}
+          </div>
+
+          <div class="sp-actions">
+            ${qualitySelectHtml}
+            <button class="btn btn-primary btn-sm" onclick="downloadSingleParsed()">保存到下载目录</button>
+            ${originHref ? `<a class="btn btn-sec btn-sm" style="text-decoration:none" href="${esc(originHref)}" target="_blank" rel="noopener">打开原页面 ↗</a>` : ""}
+          </div>
+        </div>
+      </div>
+    `;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "解析作品";
+  }
+}
+
+function jumpToFollowedAuthor(secUid) {
+  closeModal("singleParseModal");
+  switchView("author", secUid);
+}
+
+async function followFromParsed(followText, nickname, btnEl) {
+  if (!followText) return;
+  btnEl.disabled = true;
+  btnEl.textContent = "关注中…";
+  try {
+    const res = await apiPost("/api/workbench/author/add", { text: followText });
+    if (!res.success) {
+      btnEl.disabled = false;
+      btnEl.textContent = "+ 关注作者";
+      showToast(res.error || "关注失败");
+      return;
+    }
+    state.authors = res.authors || state.authors;
+    state.counts = res.counts || state.counts;
+    state.sync = res.sync || state.sync;
+    renderSidebarCounts();
+    renderAuthorList();
+    renderSyncBar();
+    if (state.sync.running) startSyncPolling();
+
+    const uid = (res.author && res.author.sec_uid) || "";
+    btnEl.disabled = false;
+    btnEl.classList.add("followed");
+    btnEl.textContent = "✓ 已关注 · 查看作品";
+    btnEl.onclick = () => jumpToFollowedAuthor(uid);
+    showToast(`已关注「${(res.author && res.author.nickname) || nickname}」，正在后台同步作品`);
+  } catch (err) {
+    btnEl.disabled = false;
+    btnEl.textContent = "+ 关注作者";
+    showToast("关注请求失败：" + err.message);
+  }
+}
+
+async function downloadSingleParsed() {
+  if (!lastSingleParsed) return;
+  const { plat, data: d } = lastSingleParsed;
+  if (d.images && d.images.length) {
+    await saveZipDirect(d.images, d.filename || "images");
+    return;
+  }
+  const sel = document.getElementById("spQualitySel");
+  const idx = sel ? Number(sel.value || 0) : 0;
+  const qualities = Array.isArray(d.qualities) ? d.qualities : [];
+  const chosen = qualities[idx] || qualities[0] || {};
+  if (plat === "bilibili") {
+    const qn = chosen.qn || 0;
+    const src = `/api/bili/download?bvid=${encodeURIComponent(d.bvid)}&cid=${encodeURIComponent(d.cid)}&qn=${qn}&name=${encodeURIComponent(d.filename || "bili")}`;
+    await saveDirect(src, `${d.filename || "bili"}.mp4`);
+    return;
+  }
+  const videoUrl = chosen.url || (Array.isArray(d.video_urls) && d.video_urls[0]) || "";
+  if (!videoUrl) {
+    showToast("未获取到可下载的视频直链");
+    return;
+  }
+  const src = `/api/download?url=${encodeURIComponent(videoUrl)}&name=${encodeURIComponent(d.filename || "video")}&platform=${encodeURIComponent(plat)}`;
+  await saveDirect(src, `${d.filename || "video"}.mp4`);
+}
+
+async function saveDirect(source, name) {
+  const res = await apiPost("/api/save", { kind: "url", source, name });
+  if (res.id) {
+    ingestTasks([res]);
+    showToast("已加入下载队列，将保存到设置的下载路径");
+  }
+}
+
+async function saveZipDirect(urls, name) {
+  const items = (urls || []).map(u => ({ url: u }));
+  const res = await apiPost("/api/save", { kind: "zip", items, name });
+  if (res.id) {
+    ingestTasks([res]);
+    showToast("图集已加入打包下载队列");
+  }
+}
+
+// ---------------- 弹窗通用 ----------------
+
+function openModal(id) {
+  document.getElementById(id).classList.add("open");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+document.querySelectorAll(".modal-bg").forEach(bg => {
+  bg.addEventListener("click", e => {
+    if (e.target === bg) {
+      if (bg.id === "previewModal") closePreviewModal();
+      else bg.classList.remove("open");
+    }
+  });
+});
+
+document.getElementById("addAuthorInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    submitAddAuthor();
+  }
+});
+
+document.getElementById("spInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    runSingleParse();
+  }
+});
+
+window.addEventListener("DOMContentLoaded", bootstrap);
+</script>
+</body>
+</html>
