@@ -405,6 +405,24 @@ try:
                   r_dy_del.get("success") is True and r_dy_del["status"]["configured"] is False)
         finally:
             douyin_hd.douyin_config_path = orig_dy_cfg_path
+
+        # ---- 补充 _content_disposition 版本号小数点 + 中文编码回归测试 ----
+        cd_dot = server._content_disposition("GPT视频拆解Skill 根据 OpenAI 官方使用 6.3 Astra 制作视频的思路")
+        try:
+            cd_dot.encode("latin-1")
+            cd_dot_latin1_ok = True
+        except UnicodeEncodeError:
+            cd_dot_latin1_ok = False
+        check("_content_disposition 含 6.3 中文标题可 latin-1 编码", cd_dot_latin1_ok, cd_dot)
+
+        cd_ext = server._content_disposition("测试 6.3 版本说明与非常长的中文标题" * 3 + ".mp4")
+        try:
+            cd_ext.encode("latin-1")
+            cd_ext_latin1_ok = True
+        except UnicodeEncodeError:
+            cd_ext_latin1_ok = False
+        check("_content_disposition 长中文名保留 .mp4 且 ASCII 合法",
+              cd_ext_latin1_ok and '.mp4"' in cd_ext, cd_ext)
     finally:
         workbench_store.SETTINGS = orig_settings
         workbench_store.VIDEOS = orig_videos

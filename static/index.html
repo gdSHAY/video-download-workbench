@@ -2264,8 +2264,9 @@ async function downloadSingleParsed() {
     showToast("未获取到可下载的视频直链");
     return;
   }
-  const src = `/api/download?url=${encodeURIComponent(videoUrl)}&name=${encodeURIComponent(d.filename || "video")}&platform=${encodeURIComponent(plat)}`;
-  await saveDirect(src, `${d.filename || "video"}.mp4`);
+  const fileName = (d.filename || "video").replace(/\.mp4$/i, "") + ".mp4";
+  const src = `/api/download?url=${encodeURIComponent(videoUrl)}&name=${encodeURIComponent(fileName)}&platform=${encodeURIComponent(plat)}`;
+  await saveDirect(src, fileName);
 }
 
 async function saveDirect(source, name) {

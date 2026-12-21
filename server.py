@@ -957,6 +957,7 @@ def api_download(
         chain([first], stream),
         media_type=content_type,
         headers=headers,
+        background=BackgroundTask(upstream.close),
     )
 
 
@@ -2537,8 +2538,12 @@ def _safe_filename(name: str) -> str:
 def _content_disposition(name: str, fallback: str = "download") -> str:
     filename = _safe_filename(name)
     root, ext = os.path.splitext(filename)
-    ascii_name = re.sub(r"[^A-Za-z0-9._-]", "_", root).strip("_") or fallback
-    ascii_name = (ascii_name + ext)[:60]
+    if not re.fullmatch(r"\.[A-Za-z0-9]{1,8}", ext):
+        root, ext = filename, ""
+    ascii_root = re.sub(r"[^A-Za-z0-9._-]", "_", root).strip("_.") or fallback
+    max_root = max(1, 60 - len(ext))
+    ascii_name = ascii_root[:max_root].rstrip("_.") or fallback
+    ascii_name = ascii_name + ext
     return (
         f"attachment; filename=\"{ascii_name}\"; "
         f"filename*=UTF-8''{quote(filename)}"
